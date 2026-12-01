@@ -38,3 +38,7 @@ def test_reset_score(game):
     game.reset_score()
     assert game.get_score()["wins"] == 0
     assert game.get_history() == []
+
+def test_regression_fix(game):
+    # Бұл тест тас қайшыны жоятынын қайта тексереді
+    assert game.determine_winner("тас", "қайшы") == "player"
