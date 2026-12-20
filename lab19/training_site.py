@@ -23,12 +23,16 @@ class Handler(BaseHTTPRequestHandler):
             status = 404
         payload = ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
                    "<title>Training shop</title></head><body>" + body + "</body></html>").encode()
-        self.send_response(status)
+        # Do not disclose the Python HTTP server version in the Server header.
+        self.send_response_only(status)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Security-Policy", "default-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        self.send_header("Cache-Control", "private, max-age=0, must-revalidate")
         self.end_headers()
         self.wfile.write(payload)
 
