@@ -1,0 +1,49 @@
+name: Lab 19 ZAP baseline security scan
+
+on:
+  push:
+    branches: [lab19-zap-security]
+    paths:
+      - lab19/**
+      - .github/workflows/lab19-zap.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zap-baseline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start local study site
+        run: |
+          python3 lab19/training_site.py > /tmp/lab19-site.log 2>&1 &
+          for i in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8765/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/lab19-site.log
+          exit 1
+      - name: Run unit test
+        run: python3 -m unittest discover -s lab19 -p 'test_*.py' -v
+      - name: Passive ZAP baseline scan
+        run: |
+          mkdir -p lab19/reports
+          chmod 777 lab19/reports
+          docker run --rm --network host \
+            -v "$PWD/lab19/reports:/zap/wrk/:rw" \
+            ghcr.io/zaproxy/zaproxy:stable \
+            zap-baseline.py -t http://127.0.0.1:8765/ -m 1 \
+            -r zap-report.html -J zap-report.json -I
+          test -s lab19/reports/zap-report.json
+          test -s lab19/reports/zap-report.html
+      - name: Upload scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab19-zap-report
+          path: lab19/reports/
+          if-no-files-found: warn
+
