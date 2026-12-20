@@ -1,0 +1,43 @@
+name: Lab 17 k6 load test
+
+on:
+  push:
+    branches:
+      - lab17-k6-load-test
+  pull_request:
+    paths:
+      - 'lab17/**'
+      - '.github/workflows/lab17-k6.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  load-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Start local study API
+        run: |
+          python lab17/server.py > /tmp/lab17-api.log 2>&1 &
+          echo $! > /tmp/lab17-api.pid
+          for i in {1..20}; do
+            if curl --fail --silent http://127.0.0.1:8765/health > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/lab17-api.log
+          exit 1
+      - name: Run k6 without installing it on the user's computer
+        run: |
+          docker run --rm --network host -v "$PWD/lab17:/work" -w /work grafana/k6:2.4.0 run --summary-export=/work/k6-summary.json search_k6.js
+      - name: Upload k6 results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lab17-k6-summary
+          path: lab17/k6-summary.json
+          if-no-files-found: warn
