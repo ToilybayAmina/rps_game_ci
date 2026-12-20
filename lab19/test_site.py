@@ -25,6 +25,8 @@ class SiteTests(unittest.TestCase):
             with self.subTest(page=page), urlopen(base + page) as response:
                 self.assertEqual(response.status, 200)
                 self.assertEqual(response.headers["X-Frame-Options"], "DENY")
+                self.assertIn("default-src 'none'", response.headers["Content-Security-Policy"])
+                self.assertIsNone(response.headers.get("Server"))
         with urlopen(base + "/search?q=%3Cscript%3E") as response:
             self.assertIn(b"&lt;script&gt;", response.read())
 
